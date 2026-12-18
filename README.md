@@ -11,7 +11,7 @@ Built at the Zero to One hackathon (Founders Hub, Tashkent, 18–20 December 202
 2. `uv sync`
 3. `uv run python -m vitrina`
 
-Admin commands: `/stats` (users, packs, videos), `/give <user_id> <packs>` (add paid packs).
+Admin commands: `/stats` (users, payments, revenue), `/give <user_id> <packs> [videos]` (add packs by hand), `/refund <payment_id>` (give back a Telegram Stars payment, handy for testing with your own Stars). Users can change language with `/language`.
 
 ## Website
 
