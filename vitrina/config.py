@@ -27,6 +27,8 @@ class Settings:
     free_videos: int = int(os.getenv("FREE_VIDEOS", "0"))
     price_pack: int = int(os.getenv("PRICE_PACK", "10000"))
     price_video: int = int(os.getenv("PRICE_VIDEO", "10000"))
+    stars_pack: int = int(os.getenv("STARS_PACK", "50"))
+    stars_video: int = int(os.getenv("STARS_VIDEO", "50"))
     pay_card: str = os.getenv("PAY_CARD", "")
     pay_card_name: str = os.getenv("PAY_CARD_NAME", "")
     contact: str = os.getenv("CONTACT") or "murtyos"

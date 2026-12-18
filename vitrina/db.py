@@ -42,11 +42,22 @@ class DB:
         self.conn = sqlite3.connect(path)
         self.conn.row_factory = sqlite3.Row
         self.conn.executescript(SCHEMA)
-        cols = {r[1] for r in self.conn.execute("PRAGMA table_info(users)")}
-        for col, ddl in (("extra_videos", "INTEGER NOT NULL DEFAULT 0"), ("pending_product", "TEXT"), ("source", "TEXT"), ("lang", "TEXT")):
-            if col not in cols:
-                self.conn.execute(f"ALTER TABLE users ADD COLUMN {col} {ddl}")
+        self._add_columns(
+            "users",
+            extra_videos="INTEGER NOT NULL DEFAULT 0",
+            pending_product="TEXT",
+            source="TEXT",
+            lang="TEXT",
+        )
+        self._add_columns("payments", currency="TEXT NOT NULL DEFAULT 'UZS'", charge_id="TEXT")
+        self.conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS payments_charge ON payments(charge_id)")
         self.conn.commit()
+
+    def _add_columns(self, table: str, **columns: str) -> None:
+        existing = {r[1] for r in self.conn.execute(f"PRAGMA table_info({table})")}
+        for col, ddl in columns.items():
+            if col not in existing:
+                self.conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {ddl}")
 
     def touch_user(
         self, user_id: int, username: str | None, first_name: str | None, source: str | None = None
@@ -110,6 +121,31 @@ class DB:
             return None
         return self.conn.execute("SELECT * FROM payments WHERE id = ?", (payment_id,)).fetchone()
 
+    def add_star_payment(self, user_id: int, product: str, stars: int, charge_id: str) -> int | None:
+        """Record a paid Stars invoice; returns None if this charge was already recorded."""
+        now = int(time.time())
+        try:
+            cur = self.conn.execute(
+                "INSERT INTO payments (user_id, product, amount, status, created_at, decided_at, currency, charge_id) "
+                "VALUES (?, ?, ?, 'confirmed', ?, ?, 'XTR', ?)",
+                (user_id, product, stars, now, now, charge_id),
+            )
+        except sqlite3.IntegrityError:
+            return None
+        self.conn.commit()
+        return cur.lastrowid
+
+    def refund(self, payment_id: int) -> sqlite3.Row | None:
+        """Mark a confirmed Stars payment refunded; returns it only if this call changed it."""
+        cur = self.conn.execute(
+            "UPDATE payments SET status = 'refunded' WHERE id = ? AND status = 'confirmed' AND currency = 'XTR'",
+            (payment_id,),
+        )
+        self.conn.commit()
+        if cur.rowcount == 0:
+            return None
+        return self.conn.execute("SELECT * FROM payments WHERE id = ?", (payment_id,)).fetchone()
+
     def start_job(self, user_id: int, kind: str, source_url: str | None = None) -> int:
         cur = self.conn.execute(
             "INSERT INTO jobs (user_id, kind, status, source_url, created_at) VALUES (?, ?, 'running', ?, ?)",
@@ -139,7 +175,10 @@ class DB:
             "active_users": q("SELECT COUNT(DISTINCT user_id) FROM jobs WHERE status = 'done'"),
             "paid": q("SELECT COUNT(*) FROM payments WHERE status = 'confirmed'"),
             "payers": q("SELECT COUNT(DISTINCT user_id) FROM payments WHERE status = 'confirmed'"),
-            "revenue": q("SELECT COALESCE(SUM(amount), 0) FROM payments WHERE status = 'confirmed'"),
+            "revenue": q(
+                "SELECT COALESCE(SUM(amount), 0) FROM payments WHERE status = 'confirmed' AND currency = 'UZS'"
+            ),
+            "stars": q("SELECT COALESCE(SUM(amount), 0) FROM payments WHERE status = 'confirmed' AND currency = 'XTR'"),
             "pending": q("SELECT COUNT(*) FROM payments WHERE status = 'pending'"),
             "from_site": q("SELECT COUNT(*) FROM users WHERE source = 'site'"),
         }

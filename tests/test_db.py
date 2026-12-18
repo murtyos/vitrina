@@ -50,3 +50,18 @@ def test_every_text_has_all_languages():
         assert set(versions) == set(LANGS), key
     assert guess("ru") == "ru" and guess("en-US") == "en" and guess("de") == "uz" and guess(None) == "uz"
     assert "10 000" in t("en", "welcome", pack="10 000 UZS", video="10 000 UZS")
+
+
+def test_star_payment_recorded_once_and_refunded_once(tmp_path):
+    from vitrina.db import DB
+
+    db = DB(tmp_path / "x.db")
+    db.touch_user(1, "a", "A")
+    first = db.add_star_payment(1, "pack", 50, "charge-1")
+    assert first is not None
+    assert db.add_star_payment(1, "pack", 50, "charge-1") is None
+    s = db.stats()
+    assert s["stars"] == 50 and s["revenue"] == 0
+    assert db.refund(first)["charge_id"] == "charge-1"
+    assert db.refund(first) is None
+    assert db.stats()["stars"] == 0

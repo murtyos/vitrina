@@ -26,6 +26,18 @@ T: dict[str, dict[str, str]] = {
     "p_pack": {"uz": "3 ta surat + post", "ru": "3 фото + пост", "en": "3 photos + post"},
     "p_bundle": {"uz": "Surat, post va video", "ru": "Фото, пост и видео", "en": "Photos, post and video"},
     "p_video": {"uz": "Video", "ru": "Видео", "en": "Video"},
+    "pay_method": {
+        "uz": "<b>{name}</b>\nQanday to'laysiz?\n\nTelegram Stars bilan to'lov darhol tasdiqlanadi.",
+        "ru": "<b>{name}</b>\nКак будете платить?\n\nОплата через Telegram Stars подтверждается сразу.",
+        "en": "<b>{name}</b>\nHow would you like to pay?\n\nTelegram Stars payments are confirmed instantly.",
+    },
+    "by_stars": {"uz": "Telegram Stars: {stars} ⭐", "ru": "Telegram Stars: {stars} ⭐", "en": "Telegram Stars: {stars} ⭐"},
+    "by_card": {"uz": "Karta orqali: {amount}", "ru": "Переводом на карту: {amount}", "en": "Card transfer: {amount}"},
+    "invoice_desc": {
+        "uz": "Mahsulot rasmingizdan reklama suratlari. To'lovdan so'ng mahsulot rasmini yuborasiz.",
+        "ru": "Рекламные фото из снимка вашего товара. После оплаты отправьте фото товара.",
+        "en": "Ad photos made from your product photo. After paying, send your product photo.",
+    },
     "how_to_pay": {
         "uz": "<b>{name}</b>\nSumma: <b>{amount}</b>\n\n"
         "1. Shu kartaga o'tkazing:\n<code>{card}</code>{holder}\n"
@@ -55,6 +67,11 @@ T: dict[str, dict[str, str]] = {
         "Maslahat: rasm ostiga mahsulot nomi va narxini yozing.",
         "ru": "Оплата подтверждена! Теперь отправьте фото товара.\nСовет: в подписи укажите название и цену.",
         "en": "Payment confirmed! Now send your product photo.\nTip: add the product name and price as the caption.",
+    },
+    "refunded": {
+        "uz": "Stars qaytarildi.",
+        "ru": "Stars возвращены.",
+        "en": "Your Stars were refunded.",
     },
     "rejected": {
         "uz": "To'lovni tasdiqlay olmadik. Savol bo'lsa: @{contact}",

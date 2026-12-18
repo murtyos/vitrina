@@ -15,6 +15,8 @@ from aiogram.types import (
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     InputMediaPhoto,
+    LabeledPrice,
+    PreCheckoutQuery,
     Message,
 )
 
@@ -39,6 +41,11 @@ PRODUCTS = {"pack": (1, 0), "bundle": (1, 1), "video": (0, 1)}
 def price(product: str) -> int:
     packs, videos = PRODUCTS[product]
     return packs * settings.price_pack + videos * settings.price_video
+
+
+def stars(product: str) -> int:
+    packs, videos = PRODUCTS[product]
+    return packs * settings.stars_pack + videos * settings.stars_video
 
 
 def som(n: int, lang: str | None = None) -> str:
@@ -129,6 +136,71 @@ async def set_language(callback: CallbackQuery) -> None:
 
 @router.callback_query(F.data.startswith("buy:"))
 async def buy(callback: CallbackQuery) -> None:
+    product = callback.data.split(":", 1)[1]
+    await callback.answer()
+    if product not in PRODUCTS:
+        return
+    lang = lang_of(callback.from_user)
+    keyboard = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text=t(lang, "by_stars", stars=stars(product)), callback_data=f"stars:{product}")],
+            [InlineKeyboardButton(text=t(lang, "by_card", amount=som(price(product), lang)), callback_data=f"card:{product}")],
+        ]
+    )
+    await callback.message.answer(t(lang, "pay_method", name=product_name(product, lang)), reply_markup=keyboard)
+
+
+@router.callback_query(F.data.startswith("stars:"))
+async def pay_stars(callback: CallbackQuery) -> None:
+    product = callback.data.split(":", 1)[1]
+    await callback.answer()
+    if product not in PRODUCTS:
+        return
+    lang = lang_of(callback.from_user)
+    name = product_name(product, lang)
+    await callback.message.answer_invoice(
+        title=f"Vitrina: {name}"[:32],
+        description=t(lang, "invoice_desc"),
+        payload=product,
+        currency="XTR",
+        prices=[LabeledPrice(label=name, amount=stars(product))],
+        provider_token="",
+    )
+
+
+@router.pre_checkout_query()
+async def pre_checkout(query: PreCheckoutQuery) -> None:
+    ok = query.invoice_payload in PRODUCTS and query.total_amount == stars(query.invoice_payload)
+    await query.answer(ok=ok, error_message=None if ok else "Price changed, open /start again.")
+
+
+@router.message(F.successful_payment)
+async def paid_with_stars(message: Message, bot: Bot) -> None:
+    payment = message.successful_payment
+    user = message.from_user
+    product = payment.invoice_payload
+    db.touch_user(user.id, user.username, user.first_name)
+    payment_id = db.add_star_payment(user.id, product, payment.total_amount, payment.telegram_payment_charge_id)
+    if payment_id is None:
+        return
+    packs, videos = PRODUCTS[product]
+    db.add_credits(user.id, packs, videos)
+    db.set_pending(user.id, None)
+    await message.answer(t(lang_of(user), "confirmed"))
+    who = f"@{user.username}" if user.username else (user.first_name or "")
+    for admin in settings.admin_ids:
+        try:
+            await bot.send_message(
+                admin,
+                f"<b>Stars to'lov #{payment_id}</b>\n{who} (<code>{user.id}</code>)\n"
+                f"{product_name(product, 'uz')}: {payment.total_amount} Stars\nQaytarish: /refund {payment_id}",
+            )
+        except Exception:
+            log.exception("could not notify admin %s", admin)
+
+
+@router.callback_query(F.data.startswith("card:"))
+async def pay_card(callback: CallbackQuery) -> None:
     product = callback.data.split(":", 1)[1]
     await callback.answer()
     if product not in PRODUCTS:
@@ -316,7 +388,7 @@ async def stats(message: Message) -> None:
         f"Users: {s['users']} (new 24h: {s['users_24h']}, from website: {s['from_site']})\n"
         f"Made content: {s['active_users']}\n"
         f"Packs: {s['packs']} · Videos: {s['videos']} · Failed: {s['failed']}\n"
-        f"Payments: {s['paid']} from {s['payers']} people · {som(s['revenue'])}\n"
+        f"Payments: {s['paid']} from {s['payers']} people · {som(s['revenue'])} + {s['stars']} Stars\n"
         f"Waiting for confirmation: {s['pending']}"
     )
 
@@ -334,6 +406,32 @@ async def give(message: Message, command: CommandObject) -> None:
         return
     db.add_credits(user_id, packs, videos)
     await message.answer(f"Added {packs} packs and {videos} videos to {user_id}.")
+
+
+@router.message(Command("refund"))
+async def refund(message: Message, command: CommandObject, bot: Bot) -> None:
+    if not is_admin(message.from_user.id):
+        return
+    try:
+        payment_id = int(command.args or "")
+    except ValueError:
+        await message.answer("Usage: /refund <payment_id>")
+        return
+    payment = db.refund(payment_id)
+    if payment is None:
+        await message.answer("Not a confirmed Stars payment (or already refunded).")
+        return
+    try:
+        await bot.refund_star_payment(payment["user_id"], payment["charge_id"])
+    except Exception as e:
+        db.conn.execute("UPDATE payments SET status = 'confirmed' WHERE id = ?", (payment_id,))
+        db.conn.commit()
+        await message.answer(f"Telegram refused the refund: {e}")
+        return
+    packs, videos = PRODUCTS[payment["product"]]
+    db.add_credits(payment["user_id"], -packs, -videos)
+    await bot.send_message(payment["user_id"], t(db.lang(payment["user_id"]), "refunded"))
+    await message.answer(f"Refunded {payment['amount']} Stars for payment #{payment_id}.")
 
 
 @router.message(Command("id"))
