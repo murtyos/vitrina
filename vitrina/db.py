@@ -8,7 +8,18 @@ CREATE TABLE IF NOT EXISTS users (
     username TEXT,
     first_name TEXT,
     created_at INTEGER NOT NULL,
-    extra_packs INTEGER NOT NULL DEFAULT 0
+    extra_packs INTEGER NOT NULL DEFAULT 0,
+    extra_videos INTEGER NOT NULL DEFAULT 0,
+    pending_product TEXT
+);
+CREATE TABLE IF NOT EXISTS payments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    product TEXT NOT NULL,
+    amount INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    created_at INTEGER NOT NULL,
+    decided_at INTEGER
 );
 CREATE TABLE IF NOT EXISTS jobs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -29,6 +40,11 @@ class DB:
         self.conn = sqlite3.connect(path)
         self.conn.row_factory = sqlite3.Row
         self.conn.executescript(SCHEMA)
+        cols = {r[1] for r in self.conn.execute("PRAGMA table_info(users)")}
+        for col, ddl in (("extra_videos", "INTEGER NOT NULL DEFAULT 0"), ("pending_product", "TEXT")):
+            if col not in cols:
+                self.conn.execute(f"ALTER TABLE users ADD COLUMN {col} {ddl}")
+        self.conn.commit()
 
     def touch_user(self, user_id: int, username: str | None, first_name: str | None) -> None:
         self.conn.execute(
@@ -44,13 +60,43 @@ class DB:
         ).fetchone()
         return row[0]
 
-    def extra_packs(self, user_id: int) -> int:
-        row = self.conn.execute("SELECT extra_packs FROM users WHERE id = ?", (user_id,)).fetchone()
-        return row[0] if row else 0
+    def credits(self, user_id: int) -> tuple[int, int]:
+        row = self.conn.execute("SELECT extra_packs, extra_videos FROM users WHERE id = ?", (user_id,)).fetchone()
+        return (row[0], row[1]) if row else (0, 0)
 
-    def add_packs(self, user_id: int, n: int) -> None:
-        self.conn.execute("UPDATE users SET extra_packs = extra_packs + ? WHERE id = ?", (n, user_id))
+    def add_credits(self, user_id: int, packs: int = 0, videos: int = 0) -> None:
+        self.conn.execute(
+            "UPDATE users SET extra_packs = extra_packs + ?, extra_videos = extra_videos + ? WHERE id = ?",
+            (packs, videos, user_id),
+        )
         self.conn.commit()
+
+    def set_pending(self, user_id: int, product: str | None) -> None:
+        self.conn.execute("UPDATE users SET pending_product = ? WHERE id = ?", (product, user_id))
+        self.conn.commit()
+
+    def pending(self, user_id: int) -> str | None:
+        row = self.conn.execute("SELECT pending_product FROM users WHERE id = ?", (user_id,)).fetchone()
+        return row[0] if row else None
+
+    def add_payment(self, user_id: int, product: str, amount: int) -> int:
+        cur = self.conn.execute(
+            "INSERT INTO payments (user_id, product, amount, created_at) VALUES (?, ?, ?, ?)",
+            (user_id, product, amount, int(time.time())),
+        )
+        self.conn.commit()
+        return cur.lastrowid
+
+    def decide_payment(self, payment_id: int, approve: bool) -> sqlite3.Row | None:
+        """Mark a pending payment; returns it only if this call changed it (no double crediting)."""
+        cur = self.conn.execute(
+            "UPDATE payments SET status = ?, decided_at = ? WHERE id = ? AND status = 'pending'",
+            ("confirmed" if approve else "rejected", int(time.time()), payment_id),
+        )
+        self.conn.commit()
+        if cur.rowcount == 0:
+            return None
+        return self.conn.execute("SELECT * FROM payments WHERE id = ?", (payment_id,)).fetchone()
 
     def start_job(self, user_id: int, kind: str, source_url: str | None = None) -> int:
         cur = self.conn.execute(
@@ -79,4 +125,8 @@ class DB:
             "videos": q("SELECT COUNT(*) FROM jobs WHERE kind = 'video' AND status = 'done'"),
             "failed": q("SELECT COUNT(*) FROM jobs WHERE status = 'failed'"),
             "active_users": q("SELECT COUNT(DISTINCT user_id) FROM jobs WHERE status = 'done'"),
+            "paid": q("SELECT COUNT(*) FROM payments WHERE status = 'confirmed'"),
+            "payers": q("SELECT COUNT(DISTINCT user_id) FROM payments WHERE status = 'confirmed'"),
+            "revenue": q("SELECT COALESCE(SUM(amount), 0) FROM payments WHERE status = 'confirmed'"),
+            "pending": q("SELECT COUNT(*) FROM payments WHERE status = 'pending'"),
         }

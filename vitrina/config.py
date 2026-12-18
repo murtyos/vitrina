@@ -23,8 +23,13 @@ class Settings:
     video_seconds: int = int(os.getenv("VIDEO_SECONDS", "5"))
     video_draft: bool = os.getenv("VIDEO_DRAFT", "1") == "1"
     admin_ids: set[int] = field(default_factory=lambda: _ids(os.getenv("ADMIN_IDS", "")))
-    free_packs: int = int(os.getenv("FREE_PACKS", "2"))
-    free_videos: int = int(os.getenv("FREE_VIDEOS", "1"))
+    free_packs: int = int(os.getenv("FREE_PACKS", "0"))
+    free_videos: int = int(os.getenv("FREE_VIDEOS", "0"))
+    price_pack: int = int(os.getenv("PRICE_PACK", "10000"))
+    price_video: int = int(os.getenv("PRICE_VIDEO", "10000"))
+    pay_card: str = os.getenv("PAY_CARD", "")
+    pay_card_name: str = os.getenv("PAY_CARD_NAME", "")
+    contact: str = os.getenv("CONTACT") or "murtyos"
     db_path: Path = Path(os.getenv("DB_PATH", "data/vitrina.db"))
 
 
