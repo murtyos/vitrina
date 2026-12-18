@@ -185,16 +185,16 @@ main section { max-width: var(--wrap); margin: 0 auto; padding: 4.5rem 1.5rem; }
 }
 .msg { position: relative; max-width: 84%; border-radius: 17px; padding: 3px; font-size: 0.8rem; line-height: 1.38; box-shadow: 0 1px 0.5px rgba(0,0,0,.13); }
 .msg p { padding: 4px 8px 5px; }
-.msg svg { display: block; width: 100%; height: auto; border-radius: 14px; }
+.msg svg, .msg img { display: block; object-fit: cover; aspect-ratio: 3 / 4; width: 100%; height: auto; border-radius: 14px; }
 .msg time { float: right; margin: 6px 0 -4px 10px; font-size: 0.66rem; color: #8A8A8E; }
 .me time { color: #4FAE4E; }
 .me time i { font-style: normal; letter-spacing: -0.2em; }
 .me { align-self: flex-end; background: #E1FEC6; border-bottom-right-radius: 5px; width: 50%; }
 .bot { align-self: flex-start; background: #fff; border-bottom-left-radius: 5px; }
 .album { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; max-width: 94%; }
-.album svg { border-radius: 3px; }
-.album svg:first-child { border-radius: 14px 3px 3px 14px; }
-.album svg:nth-child(3) { border-radius: 3px 14px 14px 3px; }
+.album svg, .album img { border-radius: 3px; }
+.album > :first-child { border-radius: 14px 3px 3px 14px; }
+.album > :nth-child(3) { border-radius: 3px 14px 14px 3px; }
 .album .over {
   position: absolute; right: 9px; bottom: 9px; margin: 0;
   padding: 1px 6px; border-radius: 9px;
@@ -253,8 +253,8 @@ main section { max-width: var(--wrap); margin: 0 auto; padding: 4.5rem 1.5rem; }
   box-shadow: 0 0 0 13px var(--line);
   margin: 13px;
 }
-.frame svg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.35s ease; }
-.frame svg.on { opacity: 1; }
+.frame svg, .frame img { position: absolute; object-fit: cover; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.35s ease; }
+.frame .on { opacity: 1; }
 .pane-text p { display: none; font-size: 1.3rem; line-height: 1.45; max-width: 22ch; }
 .pane-text p.on { display: block; }
 .pane-text small { display: block; margin-top: 1.5rem; color: var(--ink-soft); font-size: 0.88rem; max-width: 30ch; }
@@ -326,7 +326,7 @@ main section { max-width: var(--wrap); margin: 0 auto; padding: 4.5rem 1.5rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .frame svg { transition: none; }
+  .frame svg, .frame img { transition: none; }
 }
 
 @media (max-width: 900px) {

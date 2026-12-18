@@ -143,3 +143,18 @@ tabs.forEach((t, i) => {
     select(next);
   });
 });
+
+// Real results: put examples/before.jpg, studio.jpg, life.jpg, premium.jpg in docs/ and set <body data-photos="on">.
+if (document.body.dataset.photos === "on") {
+  ["before", "studio", "life", "premium"].forEach((name) => {
+    document.querySelectorAll(`svg:has(> use[href="#scene-${name}"])`).forEach((svg) => {
+      const img = document.createElement("img");
+      img.src = `examples/${name}.jpg`;
+      img.alt = svg.getAttribute("aria-label") || "";
+      img.className = svg.getAttribute("class") || "";
+      if (svg.dataset.scene) img.dataset.scene = svg.dataset.scene;
+      svg.replaceWith(img);
+    });
+  });
+  document.querySelectorAll('[data-i18n="illustration"]').forEach((n) => n.remove());
+}
