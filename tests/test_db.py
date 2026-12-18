@@ -20,3 +20,13 @@ def test_credits_and_pending(tmp_path):
     job = db.start_job(1, "pack")
     db.finish_job(job, error="boom")
     assert db.count_jobs(1, "pack") == 0
+
+
+def test_source_kept_from_first_start(tmp_path):
+    from vitrina.db import DB
+
+    db = DB(tmp_path / "s.db")
+    db.touch_user(1, "a", "A", "site")
+    db.touch_user(1, "a", "A", None)
+    db.touch_user(2, "b", "B", None)
+    assert db.stats()["from_site"] == 1

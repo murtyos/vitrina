@@ -120,8 +120,9 @@ def card_display(card: str) -> str:
 
 
 @router.message(CommandStart())
-async def start(message: Message) -> None:
-    db.touch_user(message.from_user.id, message.from_user.username, message.from_user.first_name)
+async def start(message: Message, command: CommandObject) -> None:
+    source = (command.args or "")[:32] or None
+    db.touch_user(message.from_user.id, message.from_user.username, message.from_user.first_name, source)
     examples = sorted(p for p in EXAMPLES.glob("*") if p.suffix.lower() in {".jpg", ".jpeg", ".png"})[:10]
     if len(examples) >= 2:
         await message.answer_media_group([InputMediaPhoto(media=FSInputFile(p)) for p in examples])
@@ -308,7 +309,7 @@ async def stats(message: Message) -> None:
         return
     s = db.stats()
     await message.answer(
-        f"Users: {s['users']} (new 24h: {s['users_24h']})\n"
+        f"Users: {s['users']} (new 24h: {s['users_24h']}, from website: {s['from_site']})\n"
         f"Made content: {s['active_users']}\n"
         f"Packs: {s['packs']} · Videos: {s['videos']} · Failed: {s['failed']}\n"
         f"Payments: {s['paid']} from {s['payers']} people · {som(s['revenue'])}\n"

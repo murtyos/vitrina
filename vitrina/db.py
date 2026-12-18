@@ -10,7 +10,8 @@ CREATE TABLE IF NOT EXISTS users (
     created_at INTEGER NOT NULL,
     extra_packs INTEGER NOT NULL DEFAULT 0,
     extra_videos INTEGER NOT NULL DEFAULT 0,
-    pending_product TEXT
+    pending_product TEXT,
+    source TEXT
 );
 CREATE TABLE IF NOT EXISTS payments (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -41,16 +42,18 @@ class DB:
         self.conn.row_factory = sqlite3.Row
         self.conn.executescript(SCHEMA)
         cols = {r[1] for r in self.conn.execute("PRAGMA table_info(users)")}
-        for col, ddl in (("extra_videos", "INTEGER NOT NULL DEFAULT 0"), ("pending_product", "TEXT")):
+        for col, ddl in (("extra_videos", "INTEGER NOT NULL DEFAULT 0"), ("pending_product", "TEXT"), ("source", "TEXT")):
             if col not in cols:
                 self.conn.execute(f"ALTER TABLE users ADD COLUMN {col} {ddl}")
         self.conn.commit()
 
-    def touch_user(self, user_id: int, username: str | None, first_name: str | None) -> None:
+    def touch_user(
+        self, user_id: int, username: str | None, first_name: str | None, source: str | None = None
+    ) -> None:
         self.conn.execute(
-            "INSERT INTO users (id, username, first_name, created_at) VALUES (?, ?, ?, ?) "
+            "INSERT INTO users (id, username, first_name, created_at, source) VALUES (?, ?, ?, ?, ?) "
             "ON CONFLICT(id) DO UPDATE SET username = excluded.username, first_name = excluded.first_name",
-            (user_id, username, first_name, int(time.time())),
+            (user_id, username, first_name, int(time.time()), source),
         )
         self.conn.commit()
 
@@ -129,4 +132,5 @@ class DB:
             "payers": q("SELECT COUNT(DISTINCT user_id) FROM payments WHERE status = 'confirmed'"),
             "revenue": q("SELECT COALESCE(SUM(amount), 0) FROM payments WHERE status = 'confirmed'"),
             "pending": q("SELECT COUNT(*) FROM payments WHERE status = 'pending'"),
+            "from_site": q("SELECT COUNT(*) FROM users WHERE source = 'site'"),
         }

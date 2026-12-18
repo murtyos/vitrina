@@ -12,3 +12,9 @@ Built at the Zero to One hackathon (Founders Hub, Tashkent, 18–20 December 202
 3. `uv run python -m vitrina`
 
 Admin commands: `/stats` (users, packs, videos), `/give <user_id> <packs>` (add paid packs).
+
+## Website
+
+The landing page is plain HTML/CSS/JS in `docs/` (no build step). Preview it with
+`python3 -m http.server -d docs 8765` and open http://localhost:8765. GitHub Pages serves it from the `docs/` folder.
+Links to the bot use `?start=site`, so `/stats` shows how many users came from the website.
