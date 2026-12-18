@@ -114,20 +114,43 @@
     </div>
 
     <div class="phone" aria-label="Bot bilan suhbat namunasi" data-i18n-aria="chat_label">
-      <div class="phone-bar"><span class="avatar">V</span><span><b>Vitrina</b><small data-i18n="bot">bot</small></span></div>
-      <div class="chat">
-        <div class="msg me">
-          <svg class="shot" viewBox="0 0 300 400" role="img" aria-label="Telefonda olingan asl rasm"><use href="#scene-before"/></svg>
-          <p data-i18n="chat_note">Rishton kosasi, 85 000</p>
+      <span class="btn-action"></span><span class="btn-vol up"></span><span class="btn-vol down"></span><span class="btn-power"></span>
+      <div class="screen">
+        <div class="island"></div>
+        <div class="status" aria-hidden="true">
+          <span class="clock">9:41</span>
+          <span class="icons">
+            <svg viewBox="0 0 18 12" width="18" height="12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+            <svg viewBox="0 0 16 12" width="16" height="12"><path d="M8 2.2c2.4 0 4.6.9 6.2 2.5l1.3-1.4A10.6 10.6 0 0 0 8 .2 10.6 10.6 0 0 0 .5 3.3l1.3 1.4A8.6 8.6 0 0 1 8 2.2zm0 3.8c1.4 0 2.7.5 3.6 1.4l1.4-1.4A7 7 0 0 0 8 4a7 7 0 0 0-5 2l1.4 1.4C5.3 6.5 6.6 6 8 6zm0 3.6-2 2L8 12l2-2.3a2.8 2.8 0 0 0-2-.1z"/></svg>
+            <svg viewBox="0 0 27 12" width="27" height="12"><rect x=".5" y=".5" width="23" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="8" rx="2"/><path d="M25 4v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2z" opacity=".4"/></svg>
+          </span>
         </div>
-        <div class="msg bot album">
-          <svg viewBox="0 0 300 400" role="img" aria-label="Studiya"><use href="#scene-studio"/></svg>
-          <svg viewBox="0 0 300 400" role="img" aria-label="Hayotiy"><use href="#scene-life"/></svg>
-          <svg viewBox="0 0 300 400" role="img" aria-label="Premium"><use href="#scene-premium"/></svg>
+        <div class="tg-head">
+          <svg class="back" viewBox="0 0 12 20" width="12" height="20" aria-hidden="true"><path d="M10 2 2 10l8 8" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="who"><b>Vitrina</b><small data-i18n="bot">bot</small></span>
+          <span class="avatar">V</span>
         </div>
-        <div class="msg bot">
-          <p data-i18n="chat_post">Qoʻlda yasalgan Rishton kosasi. Har bir naqsh usta qoʻlida chizilgan: dasturxonga ham, sovgʻaga ham mos. Narxi 85 000 soʻm. Buyurtma uchun direktga yozing.<br><span class="tag">#rishton #kosa #handmade</span></p>
+        <div class="chat">
+          <div class="msg me">
+            <svg class="shot" viewBox="0 0 300 400" role="img" aria-label="Telefonda olingan asl rasm"><use href="#scene-before"/></svg>
+            <p><span data-i18n="chat_note">Rishton kosasi, 85&nbsp;000</span><time>21:04 <i>✓✓</i></time></p>
+          </div>
+          <div class="msg bot album">
+            <svg viewBox="0 0 300 400" role="img" aria-label="Studiya"><use href="#scene-studio"/></svg>
+            <svg viewBox="0 0 300 400" role="img" aria-label="Hayotiy"><use href="#scene-life"/></svg>
+            <svg viewBox="0 0 300 400" role="img" aria-label="Premium"><use href="#scene-premium"/></svg>
+            <time class="over">21:05</time>
+          </div>
+          <div class="msg bot">
+            <p><span data-i18n="chat_post">Qoʻlda yasalgan Rishton kosasi. Har bir naqsh usta qoʻlida chizilgan: dasturxonga ham, sovgʻaga ham mos. Narxi 85 000 soʻm. Buyurtma uchun direktga yozing.<br><span class="tag">#rishton #kosa #handmade</span></span><time>21:05</time></p>
+          </div>
         </div>
+        <div class="tg-input" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24"><path d="M16.5 6.5 8.4 14.6a2 2 0 1 0 2.8 2.8l8.1-8.1a4 4 0 0 0-5.6-5.6l-8.3 8.3a6 6 0 0 0 8.5 8.5l7-7" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>
+          <span class="field" data-i18n="msg_ph">Xabar</span>
+          <svg viewBox="0 0 24 24" width="24" height="24"><rect x="9" y="3" width="6" height="11" rx="3" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>
+        </div>
+        <div class="home-bar"></div>
       </div>
     </div>
   </section>
