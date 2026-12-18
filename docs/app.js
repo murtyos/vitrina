@@ -47,6 +47,55 @@ const RU = {
   contact: "По вопросам:",
 };
 
+const EN = {
+  open_short: "Open the bot",
+  h1: "Turn a phone photo into an ad",
+  lead: "Send a photo of your product to the Telegram bot. In a couple of minutes you get 3 ad photos and a ready sales post in Uzbek and Russian.",
+  open: "Open in Telegram",
+  hint: "A pack is 10 000 so\u02bbm. No sign-up needed.",
+  chat_label: "Example chat with the bot",
+  bot: "bot",
+  msg_ph: "Message",
+  chat_note: "Rishtan bowl, 85&nbsp;000",
+  chat_post: 'Handmade Rishtan bowl. Every pattern is painted by a master: right for the dastarkhan and as a gift. Price 85 000 so\u02bbm. DM us to order.<br><span class="tag">#rishtan #bowl #handmade</span>',
+  styles_h: "One photo, three looks",
+  t_before: "Original",
+  t_studio: "Studio",
+  t_life: "Lifestyle",
+  t_premium: "Premium",
+  d_before: "An ordinary phone photo on a table. That is all the bot needs.",
+  d_studio: "Clean background and a soft shadow. For catalogs and marketplaces.",
+  d_life: "The product at home, in daylight. For an Instagram feed.",
+  d_premium: "Dark background and focused light. For pricier products.",
+  illustration: "These are illustrations. The bot makes real photos from your picture.",
+  steps_h: "How it works",
+  s1: "Choose a pack",
+  s1d: "Tap /start in the bot and choose a pack.",
+  s2: "Pay by card",
+  s2d: "The bot shows the card number. Send a screenshot of the receipt.",
+  s3: "Send a product photo",
+  s3d: "Once the payment is confirmed, send any photo: background and light don't matter.",
+  s4: "Get the photos and post",
+  s4d: "You get 3 photos and a post in two languages. Add a 5-second video if you like.",
+  prices_h: "Prices",
+  p1: "Pack",
+  som: "so\u02bbm",
+  p1d: "3 ad photos and a post in Uzbek and Russian.",
+  p2: "Pack and video",
+  p2d: "Everything in the pack plus a 5-second video from the photo.",
+  p_note: "If the photos don't come out, your paid pack is kept and you can try again.",
+  faq_h: "Questions",
+  q1: "What photo do I need?",
+  a1: "An ordinary phone photo. The whole product just needs to be visible.",
+  q2: "Will my product change?",
+  a2: "The bot keeps the product's shape, color and lettering and changes only the background and light. Still check the result before you post it.",
+  q3: "How fast is payment confirmed?",
+  a3: "Usually within a few minutes. For now a person checks each receipt.",
+  q4: "Does the bot write the price?",
+  a4: "No. If you write the price in the photo caption, it goes into the post. The bot never makes up a price.",
+  contact: "Questions:",
+};
+
 const nodes = [...document.querySelectorAll("[data-i18n]")];
 const UZ = {};
 nodes.forEach((n) => { UZ[n.dataset.i18n] = n.innerHTML; });
@@ -54,7 +103,7 @@ const phone = document.querySelector("[data-i18n-aria]");
 UZ[phone.dataset.i18nAria] = phone.getAttribute("aria-label");
 
 function setLang(lang) {
-  const dict = lang === "ru" ? RU : UZ;
+  const dict = { ru: RU, en: EN }[lang] || UZ;
   nodes.forEach((n) => { if (dict[n.dataset.i18n]) n.innerHTML = dict[n.dataset.i18n]; });
   phone.setAttribute("aria-label", dict[phone.dataset.i18nAria]);
   document.documentElement.lang = lang;
@@ -66,8 +115,9 @@ document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("clic
 
 let saved = null;
 try { saved = localStorage.getItem("lang"); } catch {}
-const initial = saved || ((navigator.language || "").toLowerCase().startsWith("ru") ? "ru" : "uz");
-if (initial === "ru") setLang("ru");
+const browser = (navigator.languages || [navigator.language || ""]).map((l) => l.toLowerCase().slice(0, 2));
+const initial = saved || browser.find((l) => ["uz", "ru", "en"].includes(l)) || "uz";
+if (initial !== "uz") setLang(initial);
 
 const tabs = [...document.querySelectorAll('[role="tab"]')];
 const pane = document.getElementById("pane");

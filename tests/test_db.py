@@ -30,3 +30,23 @@ def test_source_kept_from_first_start(tmp_path):
     db.touch_user(1, "a", "A", None)
     db.touch_user(2, "b", "B", None)
     assert db.stats()["from_site"] == 1
+
+
+def test_language_saved(tmp_path):
+    from vitrina.db import DB
+
+    db = DB(tmp_path / "l.db")
+    db.touch_user(1, "a", "A")
+    assert db.lang(1) is None
+    db.set_lang(1, "ru")
+    assert db.lang(1) == "ru"
+    assert db.lang(99) is None
+
+
+def test_every_text_has_all_languages():
+    from vitrina.texts import LANGS, T, guess, t
+
+    for key, versions in T.items():
+        assert set(versions) == set(LANGS), key
+    assert guess("ru") == "ru" and guess("en-US") == "en" and guess("de") == "uz" and guess(None) == "uz"
+    assert "10 000" in t("en", "welcome", pack="10 000 UZS", video="10 000 UZS")

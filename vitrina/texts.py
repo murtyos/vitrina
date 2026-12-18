@@ -1,0 +1,111 @@
+LANGS = {"uz": "O'zbekcha", "ru": "Русский", "en": "English"}
+DEFAULT = "uz"
+
+CHOOSE = "Tilni tanlang\nВыберите язык\nChoose your language"
+
+T: dict[str, dict[str, str]] = {
+    "welcome": {
+        "uz": "Assalomu alaykum! Men <b>Vitrina</b>.\n"
+        "Mahsulotingizning oddiy rasmidan 3 ta reklama surati va o'zbek hamda rus tilida tayyor post "
+        "qilib beraman. Xohlasangiz, 5 soniyalik video ham.\n\n"
+        "<b>Narxlar</b>\n• 3 ta surat + post: {pack}\n• Video qo'shish: +{video}",
+        "ru": "Здравствуйте! Я <b>Vitrina</b>.\n"
+        "Из обычного фото товара делаю 3 рекламных фото и готовый пост на узбекском и русском. "
+        "По желанию ещё 5-секундное видео.\n\n"
+        "<b>Цены</b>\n• 3 фото + пост: {pack}\n• Добавить видео: +{video}",
+        "en": "Hi! I'm <b>Vitrina</b>.\n"
+        "Send a plain photo of your product and get 3 ad photos plus a ready sales post in Uzbek and "
+        "Russian. Add a 5-second video if you like.\n\n"
+        "<b>Prices</b>\n• 3 photos + post: {pack}\n• Add a video: +{video}",
+    },
+    "lang_set": {
+        "uz": "Til: O'zbekcha. O'zgartirish uchun /language",
+        "ru": "Язык: русский. Сменить: /language",
+        "en": "Language: English. To change it: /language",
+    },
+    "p_pack": {"uz": "3 ta surat + post", "ru": "3 фото + пост", "en": "3 photos + post"},
+    "p_bundle": {"uz": "Surat, post va video", "ru": "Фото, пост и видео", "en": "Photos, post and video"},
+    "p_video": {"uz": "Video", "ru": "Видео", "en": "Video"},
+    "how_to_pay": {
+        "uz": "<b>{name}</b>\nSumma: <b>{amount}</b>\n\n"
+        "1. Shu kartaga o'tkazing:\n<code>{card}</code>{holder}\n"
+        "2. To'lov chekining skrinshotini shu yerga yuboring.\n\n"
+        "Tasdiqlangach, mahsulot rasmini yuborasiz.",
+        "ru": "<b>{name}</b>\nСумма: <b>{amount}</b>\n\n"
+        "1. Переведите на карту:\n<code>{card}</code>{holder}\n"
+        "2. Отправьте сюда скриншот чека.\n\n"
+        "После подтверждения отправите фото товара.",
+        "en": "<b>{name}</b>\nAmount: <b>{amount}</b>\n\n"
+        "1. Transfer to this card:\n<code>{card}</code>{holder}\n"
+        "2. Send a screenshot of the receipt here.\n\n"
+        "Once it's confirmed, you send your product photo.",
+    },
+    "no_card": {
+        "uz": "To'lov hozircha yopiq. Yozing: @{contact}",
+        "ru": "Оплата пока недоступна. Напишите: @{contact}",
+        "en": "Payment isn't open yet. Message @{contact}",
+    },
+    "receipt_thanks": {
+        "uz": "Chek qabul qilindi, tez orada tasdiqlaymiz.",
+        "ru": "Чек получен, скоро подтвердим.",
+        "en": "Receipt received. We'll confirm it shortly.",
+    },
+    "confirmed": {
+        "uz": "To'lov tasdiqlandi! Endi mahsulot rasmini yuboring.\n"
+        "Maslahat: rasm ostiga mahsulot nomi va narxini yozing.",
+        "ru": "Оплата подтверждена! Теперь отправьте фото товара.\nСовет: в подписи укажите название и цену.",
+        "en": "Payment confirmed! Now send your product photo.\nTip: add the product name and price as the caption.",
+    },
+    "rejected": {
+        "uz": "To'lovni tasdiqlay olmadik. Savol bo'lsa: @{contact}",
+        "ru": "Не удалось подтвердить оплату. Вопросы: @{contact}",
+        "en": "We couldn't confirm the payment. Questions: @{contact}",
+    },
+    "need_pay": {
+        "uz": "Avval paket sotib oling.",
+        "ru": "Сначала купите пакет.",
+        "en": "Buy a pack first.",
+    },
+    "working": {
+        "uz": "Tayyorlanmoqda, taxminan 1 daqiqa...",
+        "ru": "Готовим, примерно 1 минуту...",
+        "en": "Working on it, about 1 minute...",
+    },
+    "video_working": {
+        "uz": "Video tayyorlanmoqda, 2-4 daqiqa...",
+        "ru": "Готовим видео, 2-4 минуты...",
+        "en": "Making the video, 2-4 minutes...",
+    },
+    "failed": {
+        "uz": "Rasmlarni yasab bo'lmadi. Paketingiz saqlanib qoldi, rasmni qayta yuboring.",
+        "ru": "Не получилось сделать фото. Пакет сохранён, отправьте фото ещё раз.",
+        "en": "Couldn't make the photos. Your pack is kept, so send the photo again.",
+    },
+    "send_photo": {
+        "uz": "Mahsulot rasmini yuboring.",
+        "ru": "Отправьте фото товара.",
+        "en": "Send a photo of your product.",
+    },
+    "ask_video": {
+        "uz": "Shu rasmdan video ham kerakmi?",
+        "ru": "Сделать видео из этого фото?",
+        "en": "Make a video from this photo?",
+    },
+    "video_btn": {"uz": "Video yasash", "ru": "Сделать видео", "en": "Make video"},
+}
+
+COMMANDS = {
+    "uz": {"start": "Boshlash", "language": "Tilni o'zgartirish"},
+    "ru": {"start": "Начать", "language": "Сменить язык"},
+    "en": {"start": "Start", "language": "Change language"},
+}
+
+
+def guess(language_code: str | None) -> str:
+    code = (language_code or "").split("-")[0]
+    return code if code in LANGS else DEFAULT
+
+
+def t(lang: str | None, key: str, **kw: object) -> str:
+    text = T[key].get(lang or DEFAULT) or T[key][DEFAULT]
+    return text.format(**kw) if kw else text

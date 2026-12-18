@@ -11,7 +11,8 @@ CREATE TABLE IF NOT EXISTS users (
     extra_packs INTEGER NOT NULL DEFAULT 0,
     extra_videos INTEGER NOT NULL DEFAULT 0,
     pending_product TEXT,
-    source TEXT
+    source TEXT,
+    lang TEXT
 );
 CREATE TABLE IF NOT EXISTS payments (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -42,7 +43,7 @@ class DB:
         self.conn.row_factory = sqlite3.Row
         self.conn.executescript(SCHEMA)
         cols = {r[1] for r in self.conn.execute("PRAGMA table_info(users)")}
-        for col, ddl in (("extra_videos", "INTEGER NOT NULL DEFAULT 0"), ("pending_product", "TEXT"), ("source", "TEXT")):
+        for col, ddl in (("extra_videos", "INTEGER NOT NULL DEFAULT 0"), ("pending_product", "TEXT"), ("source", "TEXT"), ("lang", "TEXT")):
             if col not in cols:
                 self.conn.execute(f"ALTER TABLE users ADD COLUMN {col} {ddl}")
         self.conn.commit()
@@ -55,6 +56,14 @@ class DB:
             "ON CONFLICT(id) DO UPDATE SET username = excluded.username, first_name = excluded.first_name",
             (user_id, username, first_name, int(time.time()), source),
         )
+        self.conn.commit()
+
+    def lang(self, user_id: int) -> str | None:
+        row = self.conn.execute("SELECT lang FROM users WHERE id = ?", (user_id,)).fetchone()
+        return row[0] if row else None
+
+    def set_lang(self, user_id: int, lang: str) -> None:
+        self.conn.execute("UPDATE users SET lang = ? WHERE id = ?", (lang, user_id))
         self.conn.commit()
 
     def count_jobs(self, user_id: int, kind: str) -> int:

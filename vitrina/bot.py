@@ -8,6 +8,7 @@ from aiogram import Bot, Dispatcher, F, Router
 from aiogram.client.default import DefaultBotProperties
 from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.types import (
+    BotCommand,
     BufferedInputFile,
     CallbackQuery,
     FSInputFile,
@@ -22,6 +23,7 @@ from .captions import write_captions
 from .config import settings
 from .db import DB
 from .higgsfield import Higgsfield, HiggsfieldError
+from .texts import CHOOSE, COMMANDS, LANGS, guess, t
 
 log = logging.getLogger("vitrina")
 router = Router()
@@ -39,58 +41,23 @@ def price(product: str) -> int:
     return packs * settings.price_pack + videos * settings.price_video
 
 
-def som(n: int) -> str:
-    return f"{n:,}".replace(",", " ") + " so'm"
+def som(n: int, lang: str | None = None) -> str:
+    unit = {"ru": "сум", "en": "UZS"}.get(lang or "", "so'm")
+    return f"{n:,}".replace(",", " ") + f" {unit}"
 
 
-def product_name(product: str) -> str:
-    return {
-        "pack": "Paket: 3 rasm + post / Пакет: 3 фото + пост",
-        "bundle": "Paket + video / Пакет + видео",
-        "video": "Video / Видео",
-    }[product]
+def product_name(product: str, lang: str | None) -> str:
+    return t(lang, f"p_{product}")
 
 
-WELCOME = (
-    "Assalomu alaykum! Men <b>Vitrina</b>.\n"
-    "Mahsulotingizning oddiy rasmidan professional reklama rasmlari, qisqa video va "
-    "o'zbek hamda rus tilida tayyor post qilib beraman.\n\n"
-    "Здравствуйте! Я <b>Vitrina</b>.\n"
-    "Из обычного фото товара делаю профессиональные рекламные фото, короткое видео и "
-    "готовый пост на узбекском и русском.\n\n"
-    "<b>Narxlar / Цены</b>\n"
-    "• 3 rasm + post / 3 фото + пост: {pack}\n"
-    "• + video / + видео: {video}"
-)
-HOW_TO_PAY = (
-    "<b>{name}</b>\nSumma / Сумма: <b>{amount}</b>\n\n"
-    "1. Shu kartaga o'tkazing / Переведите на карту:\n<code>{card}</code>{holder}\n"
-    "2. To'lov chekini (skrinshot) shu yerga yuboring.\n"
-    "Отправьте сюда чек (скриншот) об оплате.\n\n"
-    "Tasdiqlangach, mahsulot rasmini yuborasiz.\nПосле подтверждения отправите фото товара."
-)
-NO_CARD = "To'lov hozircha yopiq. Yozing: @{contact}\nОплата пока недоступна. Напишите: @{contact}"
-RECEIPT_THANKS = (
-    "Chek qabul qilindi, tez orada tasdiqlaymiz.\nЧек получен, скоро подтвердим."
-)
-CONFIRMED = (
-    "To'lov tasdiqlandi! Endi mahsulot rasmini yuboring.\n"
-    "Maslahat: rasm ostiga mahsulot nomi va narxini yozing.\n\n"
-    "Оплата подтверждена! Теперь отправьте фото товара.\n"
-    "Совет: в подписи укажите название и цену."
-)
-REJECTED = (
-    "To'lovni tasdiqlay olmadik. Savol bo'lsa: @{contact}\n"
-    "Не удалось подтвердить оплату. Вопросы: @{contact}"
-)
-NEED_PAY = "Avval paket sotib oling.\nСначала купите пакет."
-WORKING = "Tayyorlanmoqda, taxminan 1 daqiqa...\nГотовим, примерно 1 минуту..."
-VIDEO_WORKING = "Video tayyorlanmoqda, 2-4 daqiqa...\nГотовим видео, 2-4 минуты..."
-FAILED = (
-    "Kechirasiz, xatolik yuz berdi. Paketingiz saqlanib qoldi, qayta urinib ko'ring.\n"
-    "Извините, произошла ошибка. Пакет сохранён, попробуйте ещё раз."
-)
-SEND_PHOTO = "Mahsulot rasmini yuboring.\nОтправьте фото товара."
+def lang_of(user) -> str:
+    return db.lang(user.id) or guess(user.language_code)
+
+
+def lang_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[[InlineKeyboardButton(text=name, callback_data=f"lang:{code}") for code, name in LANGS.items()]]
+    )
 
 
 def is_admin(user_id: int) -> bool:
@@ -105,10 +72,10 @@ def videos_left(user_id: int) -> int:
     return settings.free_videos + db.credits(user_id)[1] - db.count_jobs(user_id, "video")
 
 
-def buy_keyboard(products: tuple[str, ...] = ("pack", "bundle")) -> InlineKeyboardMarkup:
+def buy_keyboard(lang: str, products: tuple[str, ...] = ("pack", "bundle")) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text=f"{product_name(p)} · {som(price(p))}", callback_data=f"buy:{p}")]
+            [InlineKeyboardButton(text=f"{product_name(p, lang)}: {som(price(p), lang)}", callback_data=f"buy:{p}")]
             for p in products
         ]
     )
@@ -121,15 +88,43 @@ def card_display(card: str) -> str:
 
 @router.message(CommandStart())
 async def start(message: Message, command: CommandObject) -> None:
+    user = message.from_user
     source = (command.args or "")[:32] or None
-    db.touch_user(message.from_user.id, message.from_user.username, message.from_user.first_name, source)
+    db.touch_user(user.id, user.username, user.first_name, source)
+    if db.lang(user.id) is None:
+        await message.answer(CHOOSE, reply_markup=lang_keyboard())
+        return
+    await welcome(message, db.lang(user.id))
+
+
+async def welcome(message: Message, lang: str) -> None:
     examples = sorted(p for p in EXAMPLES.glob("*") if p.suffix.lower() in {".jpg", ".jpeg", ".png"})[:10]
     if len(examples) >= 2:
         await message.answer_media_group([InputMediaPhoto(media=FSInputFile(p)) for p in examples])
     await message.answer(
-        WELCOME.format(pack=som(settings.price_pack), video=som(settings.price_video)),
-        reply_markup=buy_keyboard(),
+        t(lang, "welcome", pack=som(settings.price_pack, lang), video=som(settings.price_video, lang)),
+        reply_markup=buy_keyboard(lang),
     )
+
+
+@router.message(Command("language"))
+async def language(message: Message) -> None:
+    db.touch_user(message.from_user.id, message.from_user.username, message.from_user.first_name)
+    await message.answer(CHOOSE, reply_markup=lang_keyboard())
+
+
+@router.callback_query(F.data.startswith("lang:"))
+async def set_language(callback: CallbackQuery) -> None:
+    lang = callback.data.split(":", 1)[1]
+    await callback.answer()
+    if lang not in LANGS:
+        return
+    first_time = db.lang(callback.from_user.id) is None
+    db.touch_user(callback.from_user.id, callback.from_user.username, callback.from_user.first_name)
+    db.set_lang(callback.from_user.id, lang)
+    await callback.message.edit_text(t(lang, "lang_set"))
+    if first_time:
+        await welcome(callback.message, lang)
 
 
 @router.callback_query(F.data.startswith("buy:"))
@@ -138,15 +133,21 @@ async def buy(callback: CallbackQuery) -> None:
     await callback.answer()
     if product not in PRODUCTS:
         return
+    lang = lang_of(callback.from_user)
     if not settings.pay_card:
-        await callback.message.answer(NO_CARD.format(contact=settings.contact))
+        await callback.message.answer(t(lang, "no_card", contact=settings.contact))
         return
     db.touch_user(callback.from_user.id, callback.from_user.username, callback.from_user.first_name)
     db.set_pending(callback.from_user.id, product)
     holder = f"\n{settings.pay_card_name}" if settings.pay_card_name else ""
     await callback.message.answer(
-        HOW_TO_PAY.format(
-            name=product_name(product), amount=som(price(product)), card=card_display(settings.pay_card), holder=holder
+        t(
+            lang,
+            "how_to_pay",
+            name=product_name(product, lang),
+            amount=som(price(product), lang),
+            card=card_display(settings.pay_card),
+            holder=holder,
         )
     )
 
@@ -158,7 +159,7 @@ async def take_receipt(message: Message, bot: Bot, product: str) -> None:
     who = f"@{user.username}" if user.username else (user.first_name or "")
     text = (
         f"<b>To'lov #{payment_id}</b>\n{who} (<code>{user.id}</code>)\n"
-        f"{product_name(product)}\nKutilgan summa: <b>{som(price(product))}</b>"
+        f"{product_name(product, 'uz')}\nKutilgan summa: <b>{som(price(product))}</b>"
     )
     keyboard = InlineKeyboardMarkup(
         inline_keyboard=[
@@ -174,7 +175,7 @@ async def take_receipt(message: Message, bot: Bot, product: str) -> None:
             await bot.send_message(admin, text, reply_markup=keyboard)
         except Exception:
             log.exception("could not notify admin %s", admin)
-    await message.answer(RECEIPT_THANKS)
+    await message.answer(t(lang_of(user), "receipt_thanks"))
 
 
 @router.callback_query(F.data.startswith("pay:"))
@@ -190,10 +191,10 @@ async def decide(callback: CallbackQuery, bot: Bot) -> None:
     if verdict == "ok":
         packs, videos = PRODUCTS[payment["product"]]
         db.add_credits(payment["user_id"], packs, videos)
-        await bot.send_message(payment["user_id"], CONFIRMED)
+        await bot.send_message(payment["user_id"], t(db.lang(payment["user_id"]), "confirmed"))
         mark = "Tasdiqlandi"
     else:
-        await bot.send_message(payment["user_id"], REJECTED.format(contact=settings.contact))
+        await bot.send_message(payment["user_id"], t(db.lang(payment["user_id"]), "rejected", contact=settings.contact))
         mark = "Rad etildi"
     await callback.answer(mark)
     await callback.message.edit_text(f"{callback.message.html_text}\n\n<b>{mark}</b>")
@@ -205,7 +206,7 @@ async def document(message: Message, bot: Bot) -> None:
     if product:
         await take_receipt(message, bot, product)
     else:
-        await message.answer(SEND_PHOTO)
+        await message.answer(t(lang_of(message.from_user), "send_photo"))
 
 
 @router.message(F.photo)
@@ -217,14 +218,16 @@ async def photo(message: Message, bot: Bot) -> None:
         await take_receipt(message, bot, product)
         return
     if not is_admin(user.id) and packs_left(user.id) <= 0:
-        await message.answer(NEED_PAY, reply_markup=buy_keyboard())
+        lang = lang_of(user)
+        await message.answer(t(lang, "need_pay"), reply_markup=buy_keyboard(lang))
         return
     await make_pack(message, bot)
 
 
 async def make_pack(message: Message, bot: Bot) -> None:
     user = message.from_user
-    status = await message.answer(WORKING)
+    lang = lang_of(user)
+    status = await message.answer(t(lang, "working"))
     buf = io.BytesIO()
     await bot.download(message.photo[-1], destination=buf)
     image = buf.getvalue()
@@ -261,15 +264,15 @@ async def make_pack(message: Message, bot: Bot) -> None:
 
         db.finish_job(job_id, result_url=urls[0])
         await message.answer(
-            "Shu rasmdan video ham kerakmi? / Сделать видео из этого фото?",
+            t(lang, "ask_video"),
             reply_markup=InlineKeyboardMarkup(
-                inline_keyboard=[[InlineKeyboardButton(text="Video / Видео", callback_data=f"video:{job_id}")]]
+                inline_keyboard=[[InlineKeyboardButton(text=t(lang, "video_btn"), callback_data=f"video:{job_id}")]]
             ),
         )
     except Exception as e:
         log.exception("pack failed")
         db.finish_job(job_id, error=repr(e)[:500])
-        await message.answer(FAILED)
+        await message.answer(t(lang, "failed"))
     finally:
         await status.delete()
 
@@ -281,12 +284,13 @@ async def video(callback: CallbackQuery) -> None:
     await callback.answer()
     if pack is None or pack["user_id"] != user.id or not pack["result_url"]:
         return
+    lang = lang_of(user)
     if not is_admin(user.id) and videos_left(user.id) <= 0:
-        await callback.message.answer(NEED_PAY, reply_markup=buy_keyboard(("video",)))
+        await callback.message.answer(t(lang, "need_pay"), reply_markup=buy_keyboard(lang, ("video",)))
         return
 
     await callback.message.edit_reply_markup(reply_markup=None)
-    status = await callback.message.answer(VIDEO_WORKING)
+    status = await callback.message.answer(t(lang, "video_working"))
     job_id = db.start_job(user.id, "video", source_url=pack["result_url"])
     try:
         url = await hf.image_to_video(
@@ -298,7 +302,7 @@ async def video(callback: CallbackQuery) -> None:
     except Exception as e:
         log.exception("video failed")
         db.finish_job(job_id, error=repr(e)[:500])
-        await callback.message.answer(FAILED)
+        await callback.message.answer(t(lang, "failed"))
     finally:
         await status.delete()
 
@@ -339,10 +343,11 @@ async def my_id(message: Message) -> None:
 
 @router.message()
 async def fallback(message: Message) -> None:
+    lang = lang_of(message.from_user)
     if packs_left(message.from_user.id) > 0 or is_admin(message.from_user.id):
-        await message.answer(SEND_PHOTO)
+        await message.answer(t(lang, "send_photo"))
     else:
-        await message.answer(NEED_PAY, reply_markup=buy_keyboard())
+        await message.answer(t(lang, "need_pay"), reply_markup=buy_keyboard(lang))
 
 
 async def main() -> None:
@@ -352,4 +357,7 @@ async def main() -> None:
     bot = Bot(settings.bot_token, default=DefaultBotProperties(parse_mode="HTML"))
     dp = Dispatcher()
     dp.include_router(router)
+    for code, names in COMMANDS.items():
+        commands = [BotCommand(command=c, description=d) for c, d in names.items()]
+        await bot.set_my_commands(commands, language_code=None if code == "uz" else code)
     await dp.start_polling(bot)
