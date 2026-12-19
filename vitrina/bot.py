@@ -23,6 +23,7 @@ from aiogram.types import (
     MessageOriginChannel,
     KeyboardButton,
     ReplyKeyboardMarkup,
+    ReplyKeyboardRemove,
 )
 
 from . import prompts
@@ -102,12 +103,19 @@ def card_display(card: str) -> str:
 
 
 CLEAR_DEPTH = 1000
-START_LABELS = {T["start_btn"][code] for code in LANGS}
+MENU = ("m_photo", "m_prices", "m_channel", "m_lang")
 
 
-def start_keyboard(lang: str) -> ReplyKeyboardMarkup:
+def labels(key: str) -> set[str]:
+    return {T[key][code] for code in LANGS}
+
+
+def menu_keyboard(lang: str) -> ReplyKeyboardMarkup:
+    b = {k: KeyboardButton(text=t(lang, k)) for k in MENU}
     return ReplyKeyboardMarkup(
-        keyboard=[[KeyboardButton(text=t(lang, "start_btn"))]], resize_keyboard=True, is_persistent=True
+        keyboard=[[b["m_photo"], b["m_prices"]], [b["m_channel"], b["m_lang"]]],
+        resize_keyboard=True,
+        is_persistent=True,
     )
 
 
@@ -119,10 +127,24 @@ async def start(message: Message, command: CommandObject) -> None:
     await message.answer(CHOOSE, reply_markup=lang_keyboard(then_welcome=True))
 
 
-@router.message(F.text.in_(START_LABELS))
-async def start_button(message: Message) -> None:
-    db.touch_user(message.from_user.id, message.from_user.username, message.from_user.first_name)
-    await message.answer(CHOOSE, reply_markup=lang_keyboard(then_welcome=True))
+@router.message(F.text.in_(labels("m_photo")))
+async def menu_photo(message: Message) -> None:
+    await fallback(message)
+
+
+@router.message(F.text.in_(labels("m_prices")))
+async def menu_prices(message: Message) -> None:
+    await welcome(message, lang_of(message.from_user))
+
+
+@router.message(F.text.in_(labels("m_channel")))
+async def menu_channel(message: Message) -> None:
+    await message.answer(t(lang_of(message.from_user), "channel_help"))
+
+
+@router.message(F.text.in_(labels("m_lang")))
+async def menu_lang(message: Message) -> None:
+    await language(message)
 
 
 @router.message(Command("clear"))
@@ -137,8 +159,8 @@ async def clear(message: Message, bot: Bot) -> None:
             await bot.delete_messages(message.chat.id, list(range(max(top - 99, 1), top + 1)))
         except TelegramAPIError:
             log.warning("could not delete messages up to %s", top)
-    # The Start keyboard needs a carrier message; deleting it leaves the keyboard and an empty chat.
-    carrier = await message.answer("Start", reply_markup=start_keyboard("en"))
+    # Removing the menu needs a carrier message; deleting it leaves an empty chat.
+    carrier = await message.answer("...", reply_markup=ReplyKeyboardRemove())
     await carrier.delete()
 
 
@@ -167,7 +189,7 @@ async def set_language(callback: CallbackQuery) -> None:
     db.touch_user(callback.from_user.id, callback.from_user.username, callback.from_user.first_name)
     db.set_lang(callback.from_user.id, lang)
     await callback.message.delete()
-    await callback.message.answer(t(lang, "lang_set"), reply_markup=start_keyboard(lang))
+    await callback.message.answer(t(lang, "lang_set"), reply_markup=menu_keyboard(lang))
     if rest == ["start"]:
         await welcome(callback.message, lang)
 
