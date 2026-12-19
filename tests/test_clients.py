@@ -55,3 +55,19 @@ async def test_captions_parse():
     async with httpx.AsyncClient() as c:
         out = await write_captions(c, "k", "m", b"img", 'Sumka "250k"')
     assert out == {"uz": "Yangi sumka", "ru": "Новая сумка"}
+
+
+@respx.mock
+async def test_captions_fall_back_when_busy(monkeypatch):
+    async def no_wait(_):
+        return None
+
+    monkeypatch.setattr("vitrina.captions.asyncio.sleep", no_wait)
+    text = json.dumps({"uz": "a", "ru": "b"})
+    respx.post(url__regex=r".*/m:generateContent").respond(503)
+    respx.post(url__regex=r".*/gemini-flash-lite-latest:generateContent").respond(
+        json={"candidates": [{"content": {"parts": [{"text": text}]}}]}
+    )
+    async with httpx.AsyncClient() as c:
+        out = await write_captions(c, "k", "m", b"img", "")
+    assert out == {"uz": "a", "ru": "b"}
