@@ -64,9 +64,12 @@ def lang_of(user) -> str:
     return db.lang(user.id) or guess(user.language_code)
 
 
-def lang_keyboard() -> InlineKeyboardMarkup:
+def lang_keyboard(then_welcome: bool = False) -> InlineKeyboardMarkup:
+    suffix = ":start" if then_welcome else ""
     return InlineKeyboardMarkup(
-        inline_keyboard=[[InlineKeyboardButton(text=name, callback_data=f"lang:{code}") for code, name in LANGS.items()]]
+        inline_keyboard=[
+            [InlineKeyboardButton(text=name, callback_data=f"lang:{code}{suffix}") for code, name in LANGS.items()]
+        ]
     )
 
 
@@ -101,10 +104,7 @@ async def start(message: Message, command: CommandObject) -> None:
     user = message.from_user
     source = (command.args or "")[:32] or None
     db.touch_user(user.id, user.username, user.first_name, source)
-    if db.lang(user.id) is None:
-        await message.answer(CHOOSE, reply_markup=lang_keyboard())
-        return
-    await welcome(message, db.lang(user.id))
+    await message.answer(CHOOSE, reply_markup=lang_keyboard(then_welcome=True))
 
 
 async def welcome(message: Message, lang: str) -> None:
@@ -125,15 +125,14 @@ async def language(message: Message) -> None:
 
 @router.callback_query(F.data.startswith("lang:"))
 async def set_language(callback: CallbackQuery) -> None:
-    lang = callback.data.split(":", 1)[1]
+    _, lang, *rest = callback.data.split(":")
     await callback.answer()
     if lang not in LANGS:
         return
-    first_time = db.lang(callback.from_user.id) is None
     db.touch_user(callback.from_user.id, callback.from_user.username, callback.from_user.first_name)
     db.set_lang(callback.from_user.id, lang)
     await callback.message.edit_text(t(lang, "lang_set"))
-    if first_time:
+    if rest == ["start"]:
         await welcome(callback.message, lang)
 
 
