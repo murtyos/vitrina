@@ -39,6 +39,7 @@ db = DB(settings.db_path)
 http = httpx.AsyncClient(timeout=60)
 hf = Higgsfield(settings.hf_key_id, settings.hf_key_secret, http)
 EXAMPLES = Path("examples")
+WAITING_NOTE: dict[int, str] = {}  # user id -> photo file_id waiting for a description
 
 # product -> (packs, videos) granted when paid
 PRODUCTS = {"pack": (1, 0), "bundle": (1, 1), "video": (0, 1)}
@@ -125,6 +126,7 @@ async def start(message: Message, command: CommandObject) -> None:
     user = message.from_user
     source = (command.args or "")[:32] or None
     db.touch_user(user.id, user.username, user.first_name, source)
+    WAITING_NOTE.pop(user.id, None)
     await message.answer(CHOOSE, reply_markup=lang_keyboard(then_welcome=True))
 
 
@@ -178,6 +180,7 @@ async def clear(message: Message, bot: Bot) -> None:
     user = message.from_user
     db.touch_user(user.id, user.username, user.first_name)
     db.reset(user.id)
+    WAITING_NOTE.pop(user.id, None)
     # Telegram lets a bot delete private-chat messages younger than 48 hours; missing ids are skipped.
     last = message.message_id
     for top in range(last, max(last - CLEAR_DEPTH, 0), -100):
@@ -447,19 +450,42 @@ async def photo(message: Message, bot: Bot) -> None:
     if product:
         await take_receipt(message, bot, product)
         return
+    lang = lang_of(user)
     if not is_admin(user.id) and packs_left(user.id) <= 0:
-        lang = lang_of(user)
         await message.answer(t(lang, "need_pay"), reply_markup=buy_keyboard(lang))
         return
-    await make_pack(message, bot)
+    if message.caption:
+        await make_pack(message, bot, user, message.photo[-1].file_id, message.caption)
+        return
+    WAITING_NOTE[user.id] = message.photo[-1].file_id
+    await message.answer(
+        t(lang, "ask_note"),
+        reply_markup=InlineKeyboardMarkup(
+            inline_keyboard=[[InlineKeyboardButton(text=t(lang, "skip_btn"), callback_data="skip_note")]]
+        ),
+    )
 
 
-async def make_pack(message: Message, bot: Bot) -> None:
-    user = message.from_user
+@router.message(F.text, ~F.text.startswith("/"), F.from_user.id.func(lambda uid: uid in WAITING_NOTE))
+async def got_note(message: Message, bot: Bot) -> None:
+    file_id = WAITING_NOTE.pop(message.from_user.id)
+    await make_pack(message, bot, message.from_user, file_id, message.text)
+
+
+@router.callback_query(F.data == "skip_note")
+async def skip_note(callback: CallbackQuery, bot: Bot) -> None:
+    await callback.answer()
+    file_id = WAITING_NOTE.pop(callback.from_user.id, None)
+    await callback.message.edit_reply_markup(reply_markup=None)
+    if file_id:
+        await make_pack(callback.message, bot, callback.from_user, file_id, "")
+
+
+async def make_pack(message: Message, bot: Bot, user, file_id: str, note: str) -> None:
     lang = lang_of(user)
     status = await message.answer(t(lang, "working"))
     buf = io.BytesIO()
-    await bot.download(message.photo[-1], destination=buf)
+    await bot.download(file_id, destination=buf)
     image = buf.getvalue()
     job_id = db.start_job(user.id, "pack")
 
@@ -467,7 +493,7 @@ async def make_pack(message: Message, bot: Bot) -> None:
         source_url = await hf.upload(image)
         image_tasks = [hf.edit_image(settings.image_model, source_url, p) for p in prompts.STYLES.values()]
         caption_task = (
-            write_captions(http, settings.gemini_key, settings.gemini_model, image, message.caption or "")
+            write_captions(http, settings.gemini_key, settings.gemini_model, image, note)
             if settings.gemini_key
             else asyncio.sleep(0, result=None)
         )

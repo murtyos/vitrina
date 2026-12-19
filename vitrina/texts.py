@@ -118,6 +118,12 @@ T: dict[str, dict[str, str]] = {
         "ru": "Не получилось сделать фото. Пакет сохранён, отправьте фото ещё раз.",
         "en": "Couldn't make the photos. Your pack is kept, so send the photo again.",
     },
+    "ask_note": {
+        "uz": "Mahsulot haqida bir qator yozing: nima u, narxi, o'lcham yoki rangi.\nMasalan: <i>Suv 0,5 l, 5000 so'm, Toshkent bo'ylab yetkazib beramiz</i>",
+        "ru": "Напишите одну строку о товаре: что это, цена, размер или цвет.\nНапример: <i>Вода 0,5 л, 5000 сум, доставка по Ташкенту</i>",
+        "en": "Write one line about the product: what it is, the price, size or color.\nFor example: <i>Water 0.5 l, 5000 so'm, delivery across Tashkent</i>",
+    },
+    "skip_btn": {"uz": "O'tkazib yuborish", "ru": "Пропустить", "en": "Skip"},
     "send_photo": {
         "uz": "Mahsulot rasmini yuboring.",
         "ru": "Отправьте фото товара.",
