@@ -129,8 +129,9 @@ async def start_button(message: Message) -> None:
 async def clear(message: Message) -> None:
     user = message.from_user
     db.touch_user(user.id, user.username, user.first_name)
+    lang = lang_of(user)
     db.reset(user.id)
-    await message.answer(t(guess(user.language_code), "cleared"), reply_markup=ReplyKeyboardRemove())
+    await message.answer(t(lang, "cleared"), reply_markup=ReplyKeyboardRemove())
     await message.answer(CHOOSE, reply_markup=lang_keyboard(then_welcome=True))
 
 
