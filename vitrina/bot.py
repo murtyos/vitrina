@@ -324,8 +324,10 @@ async def take_receipt(message: Message, bot: Bot, product: str) -> None:
     db.set_pending(user.id, None)
     who = f"@{user.username}" if user.username else (user.first_name or "")
     text = (
-        f"<b>To'lov #{payment_id}</b>\n{who} (<code>{user.id}</code>)\n"
-        f"{product_name(product, 'uz')}\nKutilgan summa: <b>{som(price(product))}</b>"
+        f"<b>URGENT! TO'LOVNI TEKSHIRING #{payment_id}</b>\n\n"
+        f"{who} (<code>{user.id}</code>)\n"
+        f"{product_name(product, 'uz')}\nKutilgan summa: <b>{som(price(product))}</b>\n\n"
+        "Bank ilovasida pul kelganini tekshiring, keyin tasdiqlang."
     )
     keyboard = InlineKeyboardMarkup(
         inline_keyboard=[
@@ -337,11 +339,10 @@ async def take_receipt(message: Message, bot: Bot, product: str) -> None:
     )
     for admin in settings.admin_ids:
         try:
-            await message.copy_to(admin)
-            await bot.send_message(admin, text, reply_markup=keyboard)
+            await message.copy_to(admin, caption=text, reply_markup=keyboard)
         except Exception:
             log.exception("could not notify admin %s", admin)
-    await message.answer(t(lang_of(user), "receipt_thanks"))
+    await message.answer(t(lang_of(user), "receipt_thanks", id=payment_id, contact=settings.contact))
 
 
 @router.callback_query(F.data.startswith("pay:"))
@@ -363,7 +364,11 @@ async def decide(callback: CallbackQuery, bot: Bot) -> None:
         await bot.send_message(payment["user_id"], t(db.lang(payment["user_id"]), "rejected", contact=settings.contact))
         mark = "Rad etildi"
     await callback.answer(mark)
-    await callback.message.edit_text(f"{callback.message.html_text}\n\n<b>{mark}</b>")
+    done = f"{callback.message.html_text}\n\n<b>{mark}</b>".replace("URGENT! ", "", 1)
+    if callback.message.text:
+        await callback.message.edit_text(done)
+    else:
+        await callback.message.edit_caption(caption=done)
 
 
 @router.message(Command("channel"))

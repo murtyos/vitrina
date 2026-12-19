@@ -78,9 +78,9 @@ T: dict[str, dict[str, str]] = {
         "en": "Payment isn't open yet. Message @{contact}",
     },
     "receipt_thanks": {
-        "uz": "Chek qabul qilindi, tez orada tasdiqlaymiz.",
-        "ru": "Чек получен, скоро подтвердим.",
-        "en": "Receipt received. We'll confirm it shortly.",
+        "uz": "Chek qabul qilindi. Buyurtma raqami: <b>#{id}</b>\n\nOdatda 15 daqiqa ichida tasdiqlaymiz (har kuni 9:00 dan 23:00 gacha). Tasdiqlangach, sizga xabar keladi.\n\nKechiksa yoki savol bo'lsa, buyurtma raqami bilan yozing: @{contact}",
+        "ru": "Чек получен. Номер заказа: <b>#{id}</b>\n\nОбычно подтверждаем в течение 15 минут (ежедневно с 9:00 до 23:00). После подтверждения вам придёт сообщение.\n\nЕсли задерживается или есть вопрос, напишите с номером заказа: @{contact}",
+        "en": "Receipt received. Order number: <b>#{id}</b>\n\nWe usually confirm within 15 minutes (daily, 9:00 to 23:00). You'll get a message once it's confirmed.\n\nIf it takes longer or you have a question, message @{contact} with your order number.",
     },
     "confirmed": {
         "uz": "To'lov tasdiqlandi! Endi mahsulot rasmini yuboring.\n"
