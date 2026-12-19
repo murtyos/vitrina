@@ -109,12 +109,45 @@ T: dict[str, dict[str, str]] = {
         "en": "Make a video from this photo?",
     },
     "video_btn": {"uz": "Video yasash", "ru": "Сделать видео", "en": "Make video"},
+    "post_btn": {"uz": "Kanalga joylash", "ru": "Опубликовать в канал", "en": "Post to my channel"},
+    "channel_help": {
+        "uz": "Postlarni kanalingizga bir tugma bilan joylash uchun:\n"
+        "1. Meni kanalingizga admin qiling (post joylash huquqi bilan).\n"
+        "2. Kanalingizdan istalgan postni menga forward qiling yoki yozing: /channel @kanal_nomi",
+        "ru": "Чтобы публиковать посты в канал одной кнопкой:\n"
+        "1. Сделайте меня админом канала (с правом публикации).\n"
+        "2. Перешлите мне любой пост из канала или напишите: /channel @имя_канала",
+        "en": "To post to your channel with one tap:\n"
+        "1. Make me an admin of your channel (allowed to post messages).\n"
+        "2. Forward me any post from the channel, or send: /channel @channel_name",
+    },
+    "channel_set": {
+        "uz": "Tayyor! Postlar endi <b>{title}</b> kanaliga joylanadi.",
+        "ru": "Готово! Посты будут публиковаться в канал <b>{title}</b>.",
+        "en": "Done! Posts will go to <b>{title}</b>.",
+    },
+    "channel_no_bot": {
+        "uz": "Men bu kanalda admin emasman yoki post joylay olmayman. Avval meni admin qiling.",
+        "ru": "Я не админ этого канала или не могу публиковать. Сначала сделайте меня админом.",
+        "en": "I'm not an admin there or can't post. Make me an admin first.",
+    },
+    "channel_not_yours": {
+        "uz": "Siz bu kanalning admini emassiz.",
+        "ru": "Вы не админ этого канала.",
+        "en": "You're not an admin of that channel.",
+    },
+    "posted": {"uz": "Kanalga joylandi.", "ru": "Опубликовано в канал.", "en": "Posted to your channel."},
+    "post_failed": {
+        "uz": "Joylab bo'lmadi. Men hali ham kanalda adminmanmi? Tekshiring: /channel",
+        "ru": "Не получилось опубликовать. Я всё ещё админ канала? Проверьте: /channel",
+        "en": "Couldn't post. Am I still an admin of the channel? Check: /channel",
+    },
 }
 
 COMMANDS = {
-    "uz": {"start": "Boshlash", "language": "Tilni o'zgartirish"},
-    "ru": {"start": "Начать", "language": "Сменить язык"},
-    "en": {"start": "Start", "language": "Change language"},
+    "uz": {"start": "Boshlash", "language": "Tilni o'zgartirish", "channel": "Kanalni ulash"},
+    "ru": {"start": "Начать", "language": "Сменить язык", "channel": "Подключить канал"},
+    "en": {"start": "Start", "language": "Change language", "channel": "Connect your channel"},
 }
 
 

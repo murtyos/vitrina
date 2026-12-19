@@ -1,3 +1,4 @@
+import json
 import sqlite3
 import time
 from pathlib import Path
@@ -48,7 +49,9 @@ class DB:
             pending_product="TEXT",
             source="TEXT",
             lang="TEXT",
+            channel_id="INTEGER",
         )
+        self._add_columns("jobs", post_media="TEXT", post_text="TEXT")
         self._add_columns("payments", currency="TEXT NOT NULL DEFAULT 'UZS'", charge_id="TEXT")
         self.conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS payments_charge ON payments(charge_id)")
         self.conn.commit()
@@ -75,6 +78,20 @@ class DB:
 
     def set_lang(self, user_id: int, lang: str) -> None:
         self.conn.execute("UPDATE users SET lang = ? WHERE id = ?", (lang, user_id))
+        self.conn.commit()
+
+    def channel(self, user_id: int) -> int | None:
+        row = self.conn.execute("SELECT channel_id FROM users WHERE id = ?", (user_id,)).fetchone()
+        return row[0] if row else None
+
+    def set_channel(self, user_id: int, channel_id: int) -> None:
+        self.conn.execute("UPDATE users SET channel_id = ? WHERE id = ?", (channel_id, user_id))
+        self.conn.commit()
+
+    def save_post(self, job_id: int, media: list[str], text: str) -> None:
+        self.conn.execute(
+            "UPDATE jobs SET post_media = ?, post_text = ? WHERE id = ?", (json.dumps(media), text, job_id)
+        )
         self.conn.commit()
 
     def count_jobs(self, user_id: int, kind: str) -> int:

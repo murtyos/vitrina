@@ -1,11 +1,13 @@
 import asyncio
 import io
+import json
 import logging
 from pathlib import Path
 
 import httpx
 from aiogram import Bot, Dispatcher, F, Router
 from aiogram.client.default import DefaultBotProperties
+from aiogram.exceptions import TelegramAPIError
 from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.types import (
     BotCommand,
@@ -18,6 +20,7 @@ from aiogram.types import (
     LabeledPrice,
     PreCheckoutQuery,
     Message,
+    MessageOriginChannel,
 )
 
 from . import prompts
@@ -272,6 +275,73 @@ async def decide(callback: CallbackQuery, bot: Bot) -> None:
     await callback.message.edit_text(f"{callback.message.html_text}\n\n<b>{mark}</b>")
 
 
+@router.message(Command("channel"))
+async def channel(message: Message, command: CommandObject, bot: Bot) -> None:
+    if command.args:
+        await connect_channel(message, bot, command.args.strip().split()[0])
+    else:
+        await message.answer(t(lang_of(message.from_user), "channel_help"))
+
+
+@router.message(F.forward_origin.func(lambda o: isinstance(o, MessageOriginChannel)))
+async def forwarded_from_channel(message: Message, bot: Bot) -> None:
+    await connect_channel(message, bot, message.forward_origin.chat.id)
+
+
+async def connect_channel(message: Message, bot: Bot, chat_ref: str | int) -> None:
+    user = message.from_user
+    lang = lang_of(user)
+    try:
+        chat = await bot.get_chat(chat_ref)
+        me = await bot.get_chat_member(chat.id, bot.id)
+        can_post = chat.type == "channel" and me.status == "administrator" and me.can_post_messages
+        if not can_post:
+            await message.answer(t(lang, "channel_no_bot"))
+            return
+        member = await bot.get_chat_member(chat.id, user.id)
+    except TelegramAPIError:
+        await message.answer(t(lang, "channel_no_bot"))
+        return
+    if member.status not in ("creator", "administrator"):
+        await message.answer(t(lang, "channel_not_yours"))
+        return
+    db.set_channel(user.id, chat.id)
+    await message.answer(t(lang, "channel_set", title=chat.title))
+
+
+@router.callback_query(F.data.startswith("post:"))
+async def post_to_channel(callback: CallbackQuery, bot: Bot) -> None:
+    user = callback.from_user
+    lang = lang_of(user)
+    pack = db.job(int(callback.data.split(":", 1)[1]))
+    await callback.answer()
+    if pack is None or pack["user_id"] != user.id or not pack["post_media"]:
+        return
+    channel_id = db.channel(user.id)
+    if not channel_id:
+        await callback.message.answer(t(lang, "channel_help"))
+        return
+    photos = json.loads(pack["post_media"])
+    text = pack["post_text"] or ""
+    caption = text if len(text) <= 1024 else None
+    try:
+        if len(photos) == 1:
+            await bot.send_photo(channel_id, photos[0], caption=caption, parse_mode=None)
+        else:
+            group = [
+                InputMediaPhoto(media=fid, caption=caption if i == 0 else None, parse_mode=None)
+                for i, fid in enumerate(photos)
+            ]
+            await bot.send_media_group(channel_id, group)
+        if text and caption is None:
+            await bot.send_message(channel_id, text, parse_mode=None)
+    except TelegramAPIError:
+        log.exception("post to channel failed")
+        await callback.message.answer(t(lang, "post_failed"))
+        return
+    await callback.message.answer(t(lang, "posted"))
+
+
 @router.message(F.document)
 async def document(message: Message, bot: Bot) -> None:
     product = db.pending(message.from_user.id)
@@ -325,20 +395,23 @@ async def make_pack(message: Message, bot: Bot) -> None:
             InputMediaPhoto(media=BufferedInputFile(data, filename=f"vitrina_{i}.png")) for i, data in enumerate(files)
         ]
         if len(media) == 1:
-            await message.answer_photo(media[0].media)
+            sent = [await message.answer_photo(media[0].media)]
         else:
-            await message.answer_media_group(media)
+            sent = await message.answer_media_group(media)
 
-        if isinstance(captions, dict):
-            for text in (captions["uz"], captions["ru"]):
-                if text:
-                    await message.answer(text, parse_mode=None)
+        texts = [captions[k] for k in ("uz", "ru") if captions[k]] if isinstance(captions, dict) else []
+        for text in texts:
+            await message.answer(text, parse_mode=None)
 
         db.finish_job(job_id, result_url=urls[0])
+        db.save_post(job_id, [m.photo[-1].file_id for m in sent], "\n\n".join(texts))
         await message.answer(
             t(lang, "ask_video"),
             reply_markup=InlineKeyboardMarkup(
-                inline_keyboard=[[InlineKeyboardButton(text=t(lang, "video_btn"), callback_data=f"video:{job_id}")]]
+                inline_keyboard=[
+                    [InlineKeyboardButton(text=t(lang, "post_btn"), callback_data=f"post:{job_id}")],
+                    [InlineKeyboardButton(text=t(lang, "video_btn"), callback_data=f"video:{job_id}")],
+                ]
             ),
         )
     except Exception as e:

@@ -65,3 +65,15 @@ def test_star_payment_recorded_once_and_refunded_once(tmp_path):
     assert db.refund(first)["charge_id"] == "charge-1"
     assert db.refund(first) is None
     assert db.stats()["stars"] == 0
+
+
+def test_channel_and_saved_post(tmp_path):
+    db = DB(tmp_path / "t.db")
+    db.touch_user(1, "a", "A")
+    assert db.channel(1) is None
+    db.set_channel(1, -100123)
+    assert db.channel(1) == -100123
+    job = db.start_job(1, "pack")
+    db.save_post(job, ["f1", "f2"], "uz\n\nru")
+    row = db.job(job)
+    assert row["post_media"] == '["f1", "f2"]' and row["post_text"] == "uz\n\nru"
