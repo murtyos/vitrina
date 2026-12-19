@@ -1,6 +1,8 @@
 KEEP = (
     " Keep the product exactly the same as in the input photo: same shape, colors, logo, "
-    "printed text, materials and proportions. Do not add any text or watermarks."
+    "printed text, materials and proportions. Keep every small detail as it is: caps, lids, seals, "
+    "printed wraps, tags, buttons and stitching. Do not simplify or replace any part. "
+    "Do not add any text or watermarks."
 )
 
 STYLES = {
