@@ -522,7 +522,11 @@ async def video(callback: CallbackQuery) -> None:
         await callback.message.answer(t(lang, "need_pay"), reply_markup=buy_keyboard(lang, ("video",)))
         return
 
-    await callback.message.edit_reply_markup(reply_markup=None)
+    await callback.message.edit_reply_markup(
+        reply_markup=InlineKeyboardMarkup(
+            inline_keyboard=[[InlineKeyboardButton(text=t(lang, "post_btn"), callback_data=f"post:{pack['id']}")]]
+        )
+    )
     status = await callback.message.answer(t(lang, "video_working"))
     job_id = db.start_job(user.id, "video", source_url=pack["result_url"])
     try:
