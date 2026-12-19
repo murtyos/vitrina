@@ -137,7 +137,9 @@ async def clear(message: Message, bot: Bot) -> None:
             await bot.delete_messages(message.chat.id, list(range(max(top - 99, 1), top + 1)))
         except TelegramAPIError:
             log.warning("could not delete messages up to %s", top)
-    await message.answer(CHOOSE, reply_markup=lang_keyboard(then_welcome=True))
+    # The Start keyboard needs a carrier message; deleting it leaves the keyboard and an empty chat.
+    carrier = await message.answer("Start", reply_markup=start_keyboard("en"))
+    await carrier.delete()
 
 
 async def welcome(message: Message, lang: str) -> None:
