@@ -26,6 +26,22 @@ T: dict[str, dict[str, str]] = {
     "m_photo": {"uz": "Rasm yuborish", "ru": "Отправить фото", "en": "Send a photo"},
     "m_prices": {"uz": "Narxlar", "ru": "Цены", "en": "Prices"},
     "m_channel": {"uz": "Kanalni ulash", "ru": "Подключить канал", "en": "Connect channel"},
+    "m_custom": {"uz": "Maxsus buyurtma", "ru": "Индивидуальный заказ", "en": "Custom order"},
+    "custom": {
+        "uz": "<b>Maxsus buyurtma</b>\n"
+        "Ko'p mahsulot, Uzum va Wildberries uchun infografikali kartochkalar, uzunroq video "
+        "yoki brendingiz uslubidagi rasmlar kerakmi? Narx va muddatni kelishib olamiz.\n\n"
+        "Yozing: @murtyos",
+        "ru": "<b>Индивидуальный заказ</b>\n"
+        "Много товаров, карточки с инфографикой для Uzum и Wildberries, видео подлиннее "
+        "или фото в стиле вашего бренда? Обсудим цену и сроки.\n\n"
+        "Пишите: @murtyos",
+        "en": "<b>Custom order</b>\n"
+        "Many products, infographic cards for Uzum and Wildberries, longer videos "
+        "or photos in your brand's style? Let's agree on price and timing.\n\n"
+        "Message: @murtyos",
+    },
+    "custom_btn": {"uz": "@murtyos ga yozish", "ru": "Написать @murtyos", "en": "Message @murtyos"},
     "m_lang": {"uz": "Til", "ru": "Язык", "en": "Language"},
     "p_pack": {"uz": "3 ta surat + post", "ru": "3 фото + пост", "en": "3 photos + post"},
     "p_bundle": {"uz": "Surat, post va video", "ru": "Фото, пост и видео", "en": "Photos, post and video"},

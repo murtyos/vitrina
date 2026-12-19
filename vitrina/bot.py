@@ -103,7 +103,8 @@ def card_display(card: str) -> str:
 
 
 CLEAR_DEPTH = 1000
-MENU = ("m_photo", "m_prices", "m_channel", "m_lang")
+MENU = ("m_photo", "m_prices", "m_channel", "m_lang", "m_custom")
+CONTACT_URL = "https://t.me/murtyos"
 
 
 def labels(key: str) -> set[str]:
@@ -113,7 +114,7 @@ def labels(key: str) -> set[str]:
 def menu_keyboard(lang: str) -> ReplyKeyboardMarkup:
     b = {k: KeyboardButton(text=t(lang, k)) for k in MENU}
     return ReplyKeyboardMarkup(
-        keyboard=[[b["m_photo"], b["m_prices"]], [b["m_channel"], b["m_lang"]]],
+        keyboard=[[b["m_photo"], b["m_prices"]], [b["m_channel"], b["m_lang"]], [b["m_custom"]]],
         resize_keyboard=True,
         is_persistent=True,
     )
@@ -140,6 +141,31 @@ async def menu_prices(message: Message) -> None:
 @router.message(F.text.in_(labels("m_channel")))
 async def menu_channel(message: Message) -> None:
     await message.answer(t(lang_of(message.from_user), "channel_help"))
+
+
+@router.message(F.text.in_(labels("m_custom")))
+async def menu_custom(message: Message, bot: Bot) -> None:
+    await custom_order(message, bot, message.from_user)
+
+
+@router.callback_query(F.data == "custom")
+async def custom_button(callback: CallbackQuery, bot: Bot) -> None:
+    await callback.answer()
+    await custom_order(callback.message, bot, callback.from_user)
+
+
+async def custom_order(message: Message, bot: Bot, user) -> None:
+    lang = lang_of(user)
+    await message.answer(
+        t(lang, "custom"),
+        reply_markup=InlineKeyboardMarkup(
+            inline_keyboard=[[InlineKeyboardButton(text=t(lang, "custom_btn"), url=CONTACT_URL)]]
+        ),
+    )
+    who = f"@{user.username}" if user.username else (user.first_name or "")
+    for admin in settings.admin_ids:
+        if admin != user.id:
+            await bot.send_message(admin, f"Maxsus buyurtma qiziqishi: {who} (<code>{user.id}</code>)")
 
 
 @router.message(F.text.in_(labels("m_lang")))
@@ -170,7 +196,12 @@ async def welcome(message: Message, lang: str) -> None:
         await message.answer_media_group([InputMediaPhoto(media=FSInputFile(p)) for p in examples])
     await message.answer(
         t(lang, "welcome", pack=som(settings.price_pack, lang), video=som(settings.price_video, lang)),
-        reply_markup=buy_keyboard(lang),
+        reply_markup=InlineKeyboardMarkup(
+            inline_keyboard=[
+                *buy_keyboard(lang).inline_keyboard,
+                [InlineKeyboardButton(text=t(lang, "m_custom"), callback_data="custom")],
+            ]
+        ),
     )
 
 
