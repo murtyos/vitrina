@@ -23,6 +23,12 @@ T: dict[str, dict[str, str]] = {
         "ru": "Язык: русский. Сменить: /language",
         "en": "Language: English. To change it: /language",
     },
+    "start_btn": {"uz": "Boshlash", "ru": "Начать", "en": "Start"},
+    "cleared": {
+        "uz": "Hammasi tozalandi: til, kanal va kutilayotgan to'lov. Sotib olgan paketlaringiz saqlanib qoldi.",
+        "ru": "Всё сброшено: язык, канал и ожидающая оплата. Купленные пакеты сохранены.",
+        "en": "Everything is reset: language, channel and any pending payment. Packs you bought are kept.",
+    },
     "p_pack": {"uz": "3 ta surat + post", "ru": "3 фото + пост", "en": "3 photos + post"},
     "p_bundle": {"uz": "Surat, post va video", "ru": "Фото, пост и видео", "en": "Photos, post and video"},
     "p_video": {"uz": "Video", "ru": "Видео", "en": "Video"},
@@ -145,9 +151,9 @@ T: dict[str, dict[str, str]] = {
 }
 
 COMMANDS = {
-    "uz": {"start": "Boshlash", "language": "Tilni o'zgartirish", "channel": "Kanalni ulash"},
-    "ru": {"start": "Начать", "language": "Сменить язык", "channel": "Подключить канал"},
-    "en": {"start": "Start", "language": "Change language", "channel": "Connect your channel"},
+    "uz": {"start": "Boshlash", "language": "Tilni o'zgartirish", "channel": "Kanalni ulash", "clear": "Hammasini tozalash"},
+    "ru": {"start": "Начать", "language": "Сменить язык", "channel": "Подключить канал", "clear": "Сбросить всё"},
+    "en": {"start": "Start", "language": "Change language", "channel": "Connect your channel", "clear": "Reset everything"},
 }
 
 

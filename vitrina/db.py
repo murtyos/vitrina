@@ -80,6 +80,12 @@ class DB:
         self.conn.execute("UPDATE users SET lang = ? WHERE id = ?", (lang, user_id))
         self.conn.commit()
 
+    def reset(self, user_id: int) -> None:
+        self.conn.execute(
+            "UPDATE users SET lang = NULL, pending_product = NULL, channel_id = NULL WHERE id = ?", (user_id,)
+        )
+        self.conn.commit()
+
     def channel(self, user_id: int) -> int | None:
         row = self.conn.execute("SELECT channel_id FROM users WHERE id = ?", (user_id,)).fetchone()
         return row[0] if row else None

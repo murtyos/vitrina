@@ -21,6 +21,9 @@ from aiogram.types import (
     PreCheckoutQuery,
     Message,
     MessageOriginChannel,
+    KeyboardButton,
+    ReplyKeyboardMarkup,
+    ReplyKeyboardRemove,
 )
 
 from . import prompts
@@ -28,7 +31,7 @@ from .captions import write_captions
 from .config import settings
 from .db import DB
 from .higgsfield import Higgsfield, HiggsfieldError
-from .texts import CHOOSE, COMMANDS, LANGS, guess, t
+from .texts import CHOOSE, COMMANDS, LANGS, T, guess, t
 
 log = logging.getLogger("vitrina")
 router = Router()
@@ -99,11 +102,35 @@ def card_display(card: str) -> str:
     return " ".join(digits[i : i + 4] for i in range(0, len(digits), 4))
 
 
+START_LABELS = {T["start_btn"][code] for code in LANGS}
+
+
+def start_keyboard(lang: str) -> ReplyKeyboardMarkup:
+    return ReplyKeyboardMarkup(
+        keyboard=[[KeyboardButton(text=t(lang, "start_btn"))]], resize_keyboard=True, is_persistent=True
+    )
+
+
 @router.message(CommandStart())
 async def start(message: Message, command: CommandObject) -> None:
     user = message.from_user
     source = (command.args or "")[:32] or None
     db.touch_user(user.id, user.username, user.first_name, source)
+    await message.answer(CHOOSE, reply_markup=lang_keyboard(then_welcome=True))
+
+
+@router.message(F.text.in_(START_LABELS))
+async def start_button(message: Message) -> None:
+    db.touch_user(message.from_user.id, message.from_user.username, message.from_user.first_name)
+    await message.answer(CHOOSE, reply_markup=lang_keyboard(then_welcome=True))
+
+
+@router.message(Command("clear"))
+async def clear(message: Message) -> None:
+    user = message.from_user
+    db.touch_user(user.id, user.username, user.first_name)
+    db.reset(user.id)
+    await message.answer(t(guess(user.language_code), "cleared"), reply_markup=ReplyKeyboardRemove())
     await message.answer(CHOOSE, reply_markup=lang_keyboard(then_welcome=True))
 
 
@@ -131,7 +158,8 @@ async def set_language(callback: CallbackQuery) -> None:
         return
     db.touch_user(callback.from_user.id, callback.from_user.username, callback.from_user.first_name)
     db.set_lang(callback.from_user.id, lang)
-    await callback.message.edit_text(t(lang, "lang_set"))
+    await callback.message.delete()
+    await callback.message.answer(t(lang, "lang_set"), reply_markup=start_keyboard(lang))
     if rest == ["start"]:
         await welcome(callback.message, lang)
 

@@ -77,3 +77,15 @@ def test_channel_and_saved_post(tmp_path):
     db.save_post(job, ["f1", "f2"], "uz\n\nru")
     row = db.job(job)
     assert row["post_media"] == '["f1", "f2"]' and row["post_text"] == "uz\n\nru"
+
+
+def test_reset_keeps_credits(tmp_path):
+    db = DB(tmp_path / "t.db")
+    db.touch_user(1, "a", "A")
+    db.set_lang(1, "ru")
+    db.set_channel(1, -100123)
+    db.set_pending(1, "pack")
+    db.add_credits(1, packs=2)
+    db.reset(1)
+    assert (db.lang(1), db.channel(1), db.pending(1)) == (None, None, None)
+    assert db.credits(1) == (2, 0)
