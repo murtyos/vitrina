@@ -23,7 +23,6 @@ from aiogram.types import (
     MessageOriginChannel,
     KeyboardButton,
     ReplyKeyboardMarkup,
-    ReplyKeyboardRemove,
 )
 
 from . import prompts
@@ -102,6 +101,7 @@ def card_display(card: str) -> str:
     return " ".join(digits[i : i + 4] for i in range(0, len(digits), 4))
 
 
+CLEAR_DEPTH = 1000
 START_LABELS = {T["start_btn"][code] for code in LANGS}
 
 
@@ -126,12 +126,17 @@ async def start_button(message: Message) -> None:
 
 
 @router.message(Command("clear"))
-async def clear(message: Message) -> None:
+async def clear(message: Message, bot: Bot) -> None:
     user = message.from_user
     db.touch_user(user.id, user.username, user.first_name)
-    lang = lang_of(user)
     db.reset(user.id)
-    await message.answer(t(lang, "cleared"), reply_markup=ReplyKeyboardRemove())
+    # Telegram lets a bot delete private-chat messages younger than 48 hours; missing ids are skipped.
+    last = message.message_id
+    for top in range(last, max(last - CLEAR_DEPTH, 0), -100):
+        try:
+            await bot.delete_messages(message.chat.id, list(range(max(top - 99, 1), top + 1)))
+        except TelegramAPIError:
+            log.warning("could not delete messages up to %s", top)
     await message.answer(CHOOSE, reply_markup=lang_keyboard(then_welcome=True))
 
 
