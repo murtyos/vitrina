@@ -124,6 +124,11 @@ T: dict[str, dict[str, str]] = {
         "en": "Write one line about the product: what it is, the price, size or color.\nFor example: <i>Water 0.5 l, 5000 so'm, delivery across Tashkent</i>",
     },
     "skip_btn": {"uz": "O'tkazib yuborish", "ru": "Пропустить", "en": "Skip"},
+    "need_receipt": {
+        "uz": "To'lov chekining <b>skrinshotini</b> (rasmini) yuboring. Matn emas, rasm kerak.\n\nFikringiz o'zgargan bo'lsa: /start",
+        "ru": "Отправьте <b>скриншот</b> чека об оплате. Нужна картинка, не текст.\n\nЕсли передумали: /start",
+        "en": "Send a <b>screenshot</b> of the payment receipt. It has to be a picture, not text.\n\nChanged your mind? /start",
+    },
     "send_photo": {
         "uz": "Mahsulot rasmini yuboring.",
         "ru": "Отправьте фото товара.",

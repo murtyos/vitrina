@@ -126,6 +126,7 @@ async def start(message: Message, command: CommandObject) -> None:
     user = message.from_user
     source = (command.args or "")[:32] or None
     db.touch_user(user.id, user.username, user.first_name, source)
+    db.set_pending(user.id, None)
     WAITING_NOTE.pop(user.id, None)
     await message.answer(CHOOSE, reply_markup=lang_keyboard(then_welcome=True))
 
@@ -638,6 +639,9 @@ async def my_id(message: Message) -> None:
 @router.message()
 async def fallback(message: Message) -> None:
     lang = lang_of(message.from_user)
+    if db.pending(message.from_user.id):
+        await message.answer(t(lang, "need_receipt"))
+        return
     if packs_left(message.from_user.id) > 0 or is_admin(message.from_user.id):
         await message.answer(t(lang, "send_photo"))
     else:
